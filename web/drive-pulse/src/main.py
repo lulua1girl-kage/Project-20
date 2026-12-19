@@ -323,6 +323,28 @@ async def list_files(
     }
 
 
+@app.get("/files/{file_id}/access")
+async def get_file_access(file_id: str, db: AsyncSession = Depends(get_db)):
+    """Return the permission entries captured during the last metadata sync."""
+    result = await db.execute(select(FileMetadata).where(FileMetadata.id == file_id))
+    file_record = result.scalar_one_or_none()
+    if not file_record:
+        raise HTTPException(status_code=404, detail="File not found")
+
+    permissions = file_record.permission_details or []
+    return {
+        "id": file_record.id,
+        "name": file_record.name,
+        "owner_email": file_record.owner_email,
+        "sharing_level": file_record.sharing_level,
+        "web_view_link": file_record.web_view_link,
+        "permissions": permissions,
+        "permission_count": len(permissions),
+        "management_mode": "read_only",
+        "notice": "ClearGate can inspect this access data but cannot change permissions with its current read-only Google Drive scope. Manage access in Google Drive."
+    }
+
+
 @app.post("/files/{file_id}/acknowledge")
 async def acknowledge_file(file_id: str, db: AsyncSession = Depends(get_db)):
     """
@@ -355,4 +377,4 @@ app.mount("/", StaticFiles(directory="static", html=True), name="static")
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="127.0.0.1", port=8000)
