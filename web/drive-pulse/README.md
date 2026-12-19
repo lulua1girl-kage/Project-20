@@ -1,96 +1,60 @@
-# ⚡ Drive Pulse
+# Drive Pulse — Project-20 working copy
 
-**Drive Pulse** is a professional-grade, local security audit and health dashboard for your Google Drive. It allows you to analyze hundreds of thousands of files in seconds, identifying security risks, public exposures, and orphaned assets—all while keeping your metadata private on your own machine.
+This directory contains an MIT-licensed working copy of [Drive Pulse](https://github.com/adamwdb/drive-pulse), maintained separately from ClearGate. The upstream MIT license and attribution are retained in [LICENSE](LICENSE).
 
-![Drive Pulse Dashboard](https://raw.githubusercontent.com/adamwdb/drive-pulse/main/static/preview.png) *(Preview Placeholder)*
+## Current capabilities
 
----
+- Local Google Drive metadata inventory and storage summaries.
+- Risk classification for public, domain, named-user, external, and stale sharing.
+- Per-file permission inspection, including principal type, role, email/domain, link-discovery setting, and expiration where Google returns them.
+- Searchable audit explorer with keyboard focus indicators and a mobile-friendly scroll layout.
+- Local SQLite metadata storage.
 
-## 🚀 Features
+## Permission management boundary
 
-- **Dynamic Health Scoring:** A "Safe Ratio" pulse gauge that measures the percentage of your files that are private or explicitly acknowledged.
-- **Security Audit Explorer:** A dedicated high-performance page to search and filter through 300k+ files by name, severity, and ownership.
-- **Severity Classification:**
-  - 🔥 **Critical:** Publicly shared with full **Editor** access.
-  - 🌍 **High:** Publicly shared with **View-only** access.
-  - 🔑 **Medium:** Shared with email addresses outside your trusted domain.
-  - ⏳ **Low:** Shared assets that haven't been touched in over 6 months.
-  - ⚠️ **Unorganized:** Orphaned files with no parent folder (visible via `is:unorganized`).
-- **Risk Acknowledgment:** Verify known public files (like open-source code) and mark them as safe to improve your local Health Score.
-- **Storage Analysis:** Visual distribution of your Drive payload by file type (Videos, Images, Documents).
-- **Dual Identity:** Premium Dark and Light modes with an elegant glassmorphism aesthetic.
+The current Google OAuth scope is `drive.metadata.readonly`. Drive Pulse can **inspect** permission metadata but cannot add, change, or revoke permissions. The permission details panel links to the file in Google Drive, where an authorised owner can manage access manually.
 
----
+Do not describe an empty or incomplete permission list as proof that a file is private. Google may omit information because of API limitations, inherited permissions, shared-drive context, or the signed-in user's access level. Always verify consequential changes in Google Drive itself.
 
-## 🛠️ Local Setup & Installation
+## Local setup
 
-### 1. Prerequisites
-- **Python 3.10+**
-- **[uv](https://github.com/astral-sh/uv)** (Recommended for high-performance dependency management)
-- A **Google Cloud Project** with the Google Drive API enabled.
+Requirements: Python 3.11+, `uv`, and a Google Cloud project with the Google Drive API enabled.
 
-### 2. Google API Configuration
-To connect to your Drive, you need to create your own OAuth credentials:
-1. Go to the [Google Cloud Console](https://console.cloud.google.com/).
-2. Create a new project named `Drive-Pulse`.
-3. Enable the **Google Drive API**.
-4. Configure the **OAuth Consent Screen**:
-   - Set User Type to **External**.
-   - Add your own Gmail address under **Test Users** (Required while in Testing mode).
-5. Create **Credentials**:
-   - Click `+ Create Credentials` > `OAuth client ID`.
-   - Select **Desktop App**.
-6. Download the JSON file, rename it to **`credentials.json`**, and place it in the project root folder.
+1. Create a Google OAuth client of type **Desktop app**.
+2. Download the OAuth client file and place it in this directory as `credentials.json`.
+3. From this directory, install and run:
 
-### 3. Installation
 ```bash
-# Clone the repository
-git clone https://github.com/adamwdb/drive-pulse.git
-cd drive-pulse
-
-# Sync dependencies and create virtual environment using uv
 uv sync
+uv run uvicorn src.main:app --host 127.0.0.1 --port 8000
 ```
 
-### 4. Running the App
-```bash
-# Start the FastAPI server
-uv run uvicorn src.main:app --reload
-```
-Once started, visit **http://localhost:8000** in your browser.
+4. Open [http://127.0.0.1:8000](http://127.0.0.1:8000).
+5. Run the app's Sync action to authenticate and populate the local metadata database.
 
----
+Keep `credentials.json`, `token.json`, and `drive_health.db` private. They are local runtime data and must never be committed.
 
-## 🧭 How to Use
+## Security posture
 
-1. **Initial Sync:** Click the **Sync Now** button. A browser tab will open for Google Authentication. Once granted, the app will begin crawling your metadata (only metadata is fetched; your file contents are never downloaded).
-2. **Dashboard Review:** Check your **Pulse Health Score**. If it's low, review the **Security Audit Log** below.
-3. **Acknowledgment:** 
-   - You can mark files you own as safe by clicking the **Review (📋+✓)** icon.
-   - Once marked safe, the file will be hidden from your main Health Dashboard to help you focus on remaining risks.
-   - You can view and "un-acknowledge" files anytime in the **Audit Explorer**.
-   - *Note:* Acknowledgment only works for **My Drive** files because you have direct control over their permissions. Shared files are informational only.
-4. **Detailed Search:** Click **View Full Explorer** to search through your entire file list and filter by specific risk levels.
+- The documented server command binds to loopback (`127.0.0.1`) only. Do not expose this app to a LAN, public host, reverse proxy, or the internet: its local API does not yet implement user authentication or a multi-user authorization model.
+- Google access is read-only. No Drive file contents are downloaded by the metadata sync.
+- The API returns a generic sync failure message; diagnostic details remain in the local server log.
+- This is a development tool, not a security certification or a substitute for Google's own access controls.
 
----
+## Accessibility work completed
 
-## ❓ Troubleshooting
+- Audit Explorer now supports vertical page scrolling on small screens instead of locking the viewport.
+- The file table can scroll horizontally on narrow screens.
+- Interactive controls have visible keyboard-focus outlines.
+- Permission inspection uses a labelled dialog with a close control and readable permission descriptions.
 
-### Token Expired or Authentication Error
-If you see a "System Error" or authentication failure:
-1. Stop the app (Ctrl+C).
-2. Delete the `token.json` file in the project root.
-3. Restart the app and click **Sync**. This will trigger a fresh Google login.
-*Tip: If your token expires every 7 days, go to your Google Cloud Console and set your App Status to "In Production" instead of "Testing".*
+## Next work
 
----
+1. Add explicit permission-level explanations and stale-data indicators.
+2. Design a permission-change workflow only after reviewing OAuth scope, ownership checks, confirmation UX, audit logging, and rollback limitations.
+3. Add automated tests for permission classification and database migration.
+4. Perform a full accessibility review (keyboard navigation, screen-reader labels, contrast, zoom/reflow).
 
-## 🔒 Privacy & Security
-- **Local Database:** All file metadata is stored in a local SQLite file (`drive_health.db`).
-- **Private Sessions:** Your `token.json` and `credentials.json` are excluded from Git to prevent accidental exposure.
-- **Read-Only:** The app uses the `drive.metadata.readonly` scope. It cannot delete or modify your actual Google Drive files.
+## License
 
----
-
-## 📄 License
-This project is open-source and available under the [MIT License](LICENSE).
+MIT. See [LICENSE](LICENSE) and the upstream repository for original authorship and history.
