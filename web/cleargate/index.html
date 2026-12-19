@@ -33,7 +33,7 @@ async function api(url){
 function openPicker(){
  const cfg=window.CLEARGATE_CONFIG||{};
  if(!cfg.GOOGLE_API_KEY||cfg.GOOGLE_API_KEY.startsWith('YOUR_')||!cfg.GOOGLE_APP_ID||cfg.GOOGLE_APP_ID.startsWith('YOUR_'))return say('Add the Google Picker API key and project number in config.js.');
- if(!window.gapi?.load||!window.google?.picker)return say('Google Picker is still loading. Try again shortly.');
+ if(!window.gapi?.load)return say('Google Picker is still loading. Try again shortly.');
  gapi.load('picker',{callback:()=>{
   const view=new google.picker.DocsView(google.picker.ViewId.DOCS).setIncludeFolders(false).setSelectFolderEnabled(false);
   const picker=new google.picker.PickerBuilder().setAppId(String(cfg.GOOGLE_APP_ID)).setDeveloperKey(cfg.GOOGLE_API_KEY).setOAuthToken(token).addView(view).enableFeature(google.picker.Feature.MULTISELECT_ENABLED).setMaxItems(25).setTitle('Choose up to 25 files for a ClearGate sharing check').setCallback(pickerCallback).build();
