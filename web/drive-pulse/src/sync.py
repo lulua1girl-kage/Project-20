@@ -94,7 +94,7 @@ async def sync_drive(user_only: bool = False):
                 response = await anyio.to_thread.run_sync(
                     lambda: service.files().list(
                         q="trashed = false",
-                        fields="nextPageToken, files(id, name, mimeType, size, owners, permissions, parents, modifiedTime)",
+                        fields="nextPageToken, files(id, name, mimeType, size, owners, permissions(id,type,role,emailAddress,domain,allowFileDiscovery,expirationTime,deleted,pendingOwner,displayName), parents, modifiedTime, webViewLink, driveId)",
                         pageSize=1000,
                         pageToken=page_token
                     ).execute()
@@ -158,6 +158,9 @@ async def sync_drive(user_only: bool = False):
                         folder_path=folder_path,
                         modified_at=modified_at,
                         external_shares=external_shares,
+                        permission_details=[{key: value for key, value in p.items() if key in ("id", "type", "role", "emailAddress", "domain", "allowFileDiscovery", "expirationTime", "deleted", "pendingOwner", "displayName")} for p in permissions],
+                        web_view_link=f.get("webViewLink"),
+                        drive_id=f.get("driveId"),
                         is_acknowledged=existing_ack
                     )
                     await session.merge(file_record)
