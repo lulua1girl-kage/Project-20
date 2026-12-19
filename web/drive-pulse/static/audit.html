@@ -37,8 +37,18 @@
         .identity-gradient { background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%); }
         .glass { background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(16px); border: 1px solid rgba(99, 102, 241, 0.1); }
         .dark .glass { background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(99, 102, 241, 0.15); }
-        body { height: 100vh; overflow: hidden; }
-        main { height: calc(100vh - 120px); overflow-y: auto; }
+        body { min-height: 100vh; height: auto; overflow-x: hidden; overflow-y: auto; }
+        main { min-height: calc(100vh - 120px); height: auto; overflow-y: visible; }
+        @media (max-width: 760px) {
+            #app { padding: 1rem; }
+            header { align-items: flex-start; flex-direction: column; gap: 1rem; }
+            header > div:last-child { width: 100%; flex-wrap: wrap; }
+            main table { min-width: 680px; }
+            main .overflow-y-auto { overflow-x: auto; }
+        }
+        button:focus-visible, input:focus-visible, a:focus-visible {
+            outline: 3px solid #6366f1; outline-offset: 3px;
+        }
         [v-cloak] { display: none; }
     </style>
 </head>
@@ -170,7 +180,7 @@
                                             <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
                                         </template>
                                     </button>
-                                    <button @click="openInDrive(file.id)" class="text-indigo-500 font-black uppercase text-[10px] hover:underline">Manage</button>
+                                    <button @click="inspectAccess(file.id)" class="text-indigo-500 font-black uppercase text-[10px] hover:underline">Inspect access</button>
                                 </div>
                             </td>
                         </tr>
@@ -199,6 +209,40 @@
         </div>
     </div>
 
+
+        <div v-if="accessDialog" class="fixed inset-0 z-[100] bg-slate-950/70 p-4 flex items-center justify-center" @click.self="accessDialog = null">
+            <section role="dialog" aria-modal="true" aria-labelledby="access-title" class="glass w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-3xl p-6 shadow-2xl bg-white dark:bg-slate-900">
+                <div class="flex items-start justify-between gap-4 mb-4">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-widest text-indigo-500">Permission inspection</p>
+                        <h2 id="access-title" class="text-xl font-black mt-1">{{ accessDialog.name }}</h2>
+                        <p class="text-sm text-slate-500 mt-1">Owner: {{ accessDialog.owner_email || 'Not available' }}</p>
+                    </div>
+                    <button type="button" @click="accessDialog = null" aria-label="Close permission details" class="px-3 py-2 rounded-xl border">Close</button>
+                </div>
+                <div class="rounded-xl border border-amber-300/50 bg-amber-50 dark:bg-amber-900/20 p-4 text-sm text-amber-900 dark:text-amber-200 mb-5">
+                    Read-only inspection. Drive Pulse cannot change or revoke access with its current Google permission scope.
+                </div>
+                <p class="text-sm text-slate-500 mb-3">{{ accessDialog.permission_count }} permission entries recorded in the last sync.</p>
+                <div v-if="!accessDialog.permissions.length" class="p-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm">No permission entries were returned. This is not proof that no one else can access the file.</div>
+                <ul v-else class="space-y-2">
+                    <li v-for="(permission, index) in accessDialog.permissions" :key="permission.id || index" class="rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <strong class="text-sm">{{ permission.displayName || permission.emailAddress || permission.domain || permission.type || 'Unknown principal' }}</strong>
+                            <span class="text-xs uppercase font-bold text-indigo-500">{{ permission.role || 'Role unavailable' }}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">Type: {{ permission.type || 'Unknown' }}<span v-if="permission.emailAddress"> · {{ permission.emailAddress }}</span><span v-if="permission.domain"> · {{ permission.domain }}</span></p>
+                        <p v-if="permission.type === 'anyone'" class="text-xs mt-1 text-rose-600">{{ permission.allowFileDiscovery ? 'Discoverable by search' : 'Anyone with the link' }}</p>
+                        <p v-if="permission.expirationTime" class="text-xs mt-1 text-slate-500">Expires: {{ formatDate(permission.expirationTime) }}</p>
+                    </li>
+                </ul>
+                <div class="flex flex-wrap justify-end gap-3 mt-6">
+                    <a v-if="accessDialog.web_view_link" :href="accessDialog.web_view_link" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">Open in Google Drive</a>
+                    <button type="button" @click="accessDialog = null" class="px-4 py-2 rounded-xl border text-sm font-bold">Done</button>
+                </div>
+            </section>
+        </div>
+
     <script>
         const { createApp, ref, onMounted, watch } = Vue;
         createApp({
@@ -215,6 +259,7 @@
                 const activeEmail = ref(null);
                 const isProfileOpen = ref(false);
                 const acknowledgingId = ref(null);
+                const accessDialog = ref(null);
                 let searchTimeout = null;
 
                 const fetchData = async () => {
@@ -287,7 +332,19 @@
                     return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
                 };
 
-                const openInDrive = (id) => window.open(`https://drive.google.com/open?id=${id}`, '_blank');
+                const inspectAccess = async (id) => {
+                    error.value = null;
+                    try {
+                        const res = await fetch('/files/' + encodeURIComponent(id) + '/access');
+                        if (!res.ok) {
+                            const data = await res.json();
+                            throw new Error(data.detail || 'Unable to inspect permissions');
+                        }
+                        accessDialog.value = await res.json();
+                    } catch (err) {
+                        error.value = err.message;
+                    }
+                };
                 const formatNumber = (num) => (num || 0).toLocaleString();
 
                 const handleOutsideClick = (e) => {
@@ -324,7 +381,7 @@
                 watch([page, severity, owner], fetchData);
 
 
-                return { files, total, page, pages, search, severity, owner, loading, error, activeEmail, isProfileOpen, acknowledgingId, debounceSearch, getSeverityColor, getSharingLabel, getBadgeClass, formatDate, openInDrive, formatNumber, acknowledgeFile };
+                return { files, total, page, pages, search, severity, owner, loading, error, activeEmail, isProfileOpen, acknowledgingId, accessDialog, debounceSearch, getSeverityColor, getSharingLabel, getBadgeClass, formatDate, inspectAccess, formatNumber, acknowledgeFile };
             }
         }).mount('#app');
     </script>
