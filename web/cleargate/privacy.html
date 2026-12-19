@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1b32">
+<title>Privacy — ClearGate</title>
+<style>
+:root{color-scheme:light;--navy:#0b1b32;--blue:#2865df;--ink:#182941;--muted:#65758b;--line:#e7edf5}
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:var(--ink);font:16px/1.7 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--navy);color:white;padding:22px max(22px,calc((100% - 900px)/2))}
+header a{color:#fff;text-decoration:none;font-weight:700}
+main{max-width:900px;margin:34px auto;padding:0 22px 50px}
+article{background:white;border:1px solid var(--line);border-radius:14px;padding:clamp(22px,5vw,42px)}
+h1{font-size:32px;line-height:1.2;margin:0 0 8px}h2{font-size:19px;margin:28px 0 7px}
+p,li{color:#43546b}small,.muted{color:var(--muted)}a{color:var(--blue)}
+.notice{padding:13px 15px;background:#f2f6ff;border:1px solid #dfe9ff;border-radius:9px}
+</style>
+</head>
+<body>
+<header><a href="./index.html">ClearGate</a></header>
+<main><article>
+<h1>Privacy notice</h1>
+<p class="muted">ClearGate — Project-20 web companion. Draft notice for this project.</p>
+<p class="notice"><strong>Important:</strong> ClearGate is an early-stage project. This notice describes the current website implementation and should be reviewed before any public launch or formal Google OAuth verification.</p>
+<h2>What ClearGate stores</h2>
+<p>Account and shared-link inventory entries and checklist status are stored in the browser's local storage on the device and browser where you use ClearGate. This version does not send that inventory to a ClearGate server and does not synchronize it between devices. Anyone with access to the same browser profile may be able to access those local entries.</p>
+<h2>Google authorization and Drive data</h2>
+<p>If you choose to connect Google, Google handles the sign-in and consent process. ClearGate requests the Google Drive <code>drive.file</code> permission so you can select specific files using Google Picker. ClearGate then requests metadata and sharing-permission information for the files you selected. It does not request file contents, and it does not scan your entire Drive.</p>
+<p>The Google access token is kept in memory for the current browser session and is not intentionally written to local storage. Selected-file metadata and permission results are displayed in the page; this version does not save those audit results to a ClearGate server.</p>
+<h2>What ClearGate does not do</h2>
+<ul>
+<li>It does not ask for or store Google passwords, one-time codes, recovery codes, or OAuth client secrets.</li>
+<li>It does not sell personal information or send the inventory to an advertising service.</li>
+<li>It does not change, delete, or revoke Google Drive permissions.</li>
+<li>It does not enumerate or revoke third-party app connections. Google provides the official account controls for those connections.</li>
+</ul>
+<h2>Third-party services</h2>
+<p>Google OAuth, Google Picker, and Google Drive API are provided by Google and are subject to Google's own terms and privacy practices. When you authorize Google or open a Google file, your interaction with Google is governed by Google's policies.</p>
+<h2>Retention and deletion</h2>
+<p>To remove locally stored ClearGate inventory, use the browser's site-data controls to clear this website's local storage. Closing the page ends the in-memory access-token session, but it does not itself revoke the authorization grant at Google. To review or remove the app's Google access, use <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Google Account connections</a>.</p>
+<h2>Security and limitations</h2>
+<p>ClearGate is an early-stage, client-side tool and is not a guarantee of account or file security. Permission results may not represent every inherited, shared-drive, or externally managed access case. Do not rely on ClearGate as the only security control for sensitive information.</p>
+<h2>Contact</h2>
+<p>For project questions or privacy-related feedback, use the <a href="https://github.com/lulua1girl-kage/Project-20/issues" target="_blank" rel="noopener noreferrer">Project-20 issue tracker</a>. Do not post private account details, file links, access tokens, or other secrets in public issues.</p>
+</article></main>
+</body>
+</html>
