@@ -9,6 +9,7 @@ ClearGate is a static digital-access security workspace stored separately from t
 - Google Picker lets the user choose up to 25 Drive files for a read-only sharing-permission check.
 - Direct link to Google's official third-party connections management page.
 - Responsive professional-blue interface.
+- A draft privacy notice at `privacy.html` describing the current client-side data flow.
 
 ## What ClearGate checks — and what it does not
 - The user chooses the files. ClearGate does not enumerate or scan the user's entire Drive.
@@ -33,7 +34,7 @@ ClearGate is a static digital-access security workspace stored separately from t
    - `GOOGLE_APP_ID`: numeric Google Cloud project number (not the project name or OAuth client ID).
 8. Never put an OAuth client secret in browser code or commit one to GitHub. The client ID and restricted browser API key are public configuration values, not secrets.
 
-The Google Picker integration cannot work until all three values are configured and the deployed origin is authorized. Without them, the local inventory and checklist remain usable, but Google file selection is unavailable.
+The Google Picker integration cannot work until all three values are configured and the deployed origin is authorized. Review and complete `privacy.html` before public release; it is a project draft, not a legal compliance certification. Without them, the local inventory and checklist remain usable, but Google file selection is unavailable.
 
 ## GitHub Pages deployment
 The workflow `.github/workflows/deploy-cleargate.yml` deploys this folder when ClearGate files change on `main`. In repository Settings → Pages, select **GitHub Actions** as the build and deployment source.
