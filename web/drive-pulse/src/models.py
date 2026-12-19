@@ -15,6 +15,9 @@ class FileMetadata(Base):
     folder_path = Column(String)
     modified_at = Column(DateTime)
     external_shares = Column(JSON)
+    permission_details = Column(JSON, default=list)
+    web_view_link = Column(String)
+    drive_id = Column(String)
     is_acknowledged = Column(Boolean, default=False)
 
 class User(Base):
