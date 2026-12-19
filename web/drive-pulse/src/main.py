@@ -5,12 +5,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, or_
 from typing import Optional
 from datetime import datetime, timedelta
+import logging
 
 from .database import AsyncSessionLocal
 from .models import FileMetadata, User
 from .sync import sync_drive
 
 app = FastAPI(title="Drive Pulse")
+logger = logging.getLogger(__name__)
 
 # Dependency to get DB session
 async def get_db():
@@ -341,7 +343,7 @@ async def get_file_access(file_id: str, db: AsyncSession = Depends(get_db)):
         "permissions": permissions,
         "permission_count": len(permissions),
         "management_mode": "read_only",
-        "notice": "ClearGate can inspect this access data but cannot change permissions with its current read-only Google Drive scope. Manage access in Google Drive."
+        "notice": "Drive Pulse can inspect this access data but cannot change permissions with its current read-only Google Drive scope. Manage access in Google Drive."
     }
 
 
@@ -369,8 +371,9 @@ async def trigger_sync(user_only: bool = Query(False)):
     try:
         await sync_drive(user_only=user_only)
         return {"status": "success", "message": "Sync completed successfully"}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception:
+        logger.exception("Google Drive sync failed")
+        raise HTTPException(status_code=500, detail="Google Drive sync failed. Check the local server log for details.")
 
 # Mount static files at the end
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
